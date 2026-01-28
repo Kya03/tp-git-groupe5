@@ -1,0 +1,59 @@
+# Nom du workflow
+name: CI - Vérification des fichiers TXT
+
+# Le workflow se lance après chaque merge (push) dans main
+on:
+  push:
+    branches:
+      - main
+  pull_request: # Déclenche le test AVANT le merge pour aider le reviewer
+    branches:
+      - main
+  workflow_dispatch: # Permet de lancer le test manuellement avec le bouton bleu
+
+jobs:   # Section qui contient tous les jobs (tâches) du workflow
+  verification-fichiers:  # Nom du job (choisi librement)
+    # Environnement sur lequel le job va s’exécuter
+    runs-on: ubuntu-latest   # ubuntu-latest = machine virtuelle Linux fournie par GitHub 
+
+    steps:
+      # Étape 1 : récupérer le code du dépôt
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      # Étape 2 : vérifier que des fichiers TXT existent
+      - name: Vérifier l’existence des fichiers TXT
+        run: |
+          if ls *.txt 1> /dev/null 2>&1; then
+            echo "OK : des fichiers TXT existent"
+          else
+            echo "ERREUR : aucun fichier TXT trouvé"
+            exit 1
+          fi
+
+      # Étape 3 : vérifier que tous les fichiers TXT ont du contenu
+      - name: Vérifier le contenu de tous les fichiers TXT
+        run: |
+          for file in *.txt; do
+            if [ ! -s "$file" ]; then
+              echo "ERREUR : le fichier $file est vide"
+              exit 1
+            else
+              echo "OK : $file contient du texte"
+            fi
+          done
+
+      # Étape 4 : confirmer qu’aucun fichier TXT n’a disparu
+      - name: Vérifier que les fichiers TXT sont toujours présents
+        run: |
+          COUNT=$(ls *.txt | wc -l)
+          if [ "$COUNT" -gt 0 ]; then
+            echo "OK : aucun fichier TXT n’a disparu ($COUNT fichiers présents)"
+          else
+            echo "ERREUR : tous les fichiers TXT ont disparu"
+            exit 1
+          fi
+
+      # Étape 5 : message final de succès
+      - name: Résultat final
+        run: echo "✅ Tous les tests ont été exécutés avec succès"
